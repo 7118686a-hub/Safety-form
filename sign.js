@@ -1,8 +1,10 @@
-// דף השוטר: בחירת תחנה, מילוי השדות על גבי הטופס המקורי, חתימה ושליחה
+// דף השוטר: 1. בחירת תחנה  2. פרטים  3. חתימה  4. שליחה — והטופס המקורי מתמלא בזמן אמת
 let CFG, FORM, station = null, values = {}, sigs = {};
 const params = new URLSearchParams(location.search);
+let LOCK = null; // { type: 'station' | 'region', region }
 
 const ICON_OK = '<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
+const CHECK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
 
 async function boot() {
   try { CFG = await api('/api/public/config'); }
@@ -12,8 +14,8 @@ async function boot() {
   document.title = s.title + ' · ' + s.orgName;
   $('#orgName').textContent = s.orgName; $('#title').textContent = s.title;
   if (s.logo) $('#logo').innerHTML = `<img src="${esc(s.logo)}" alt="">`;
-  $('#heroBtn').onclick = () => { const t = $('#stCard'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-  if (!s.open) { $('#main').innerHTML = `<div class="card done-screen"><h2>קבלת הטפסים סגורה כרגע</h2><p class="mut">לפרטים יש לפנות למנהל.</p></div>`; return; }
+  $('#heroBtn').onclick = () => goTo(firstMissing());
+  if (!s.open) { $('#hero').classList.add('hidden'); $('#main').innerHTML = `<div class="card done-screen"><h2>קבלת הטפסים סגורה כרגע</h2><p class="mut">לפרטים יש לפנות למנהל.</p></div>`; return; }
   const pre = CFG.stations.find(x => x.id === params.get('s'));
   const preRegion = regions().find(r => regionSlug(r) === params.get('r'));
   if (pre) { station = pre.id; LOCK = { type: 'station', region: pre.region }; }
@@ -27,165 +29,186 @@ async function boot() {
 }
 
 function regions() { const r = []; CFG.stations.forEach(s => { if (!r.includes(s.region)) r.push(s.region); }); return r; }
+const inputFields = () => FORM.fields.filter(f => f.type !== 'signature' && !(f.type === 'date' && f.auto === 'today'));
+const sigFields = () => FORM.fields.filter(f => f.type === 'signature');
+function filled(f) { return f.type === 'signature' ? !!sigs[f.id] : f.type === 'checkbox' ? values[f.id] === true : !!(values[f.id] && String(values[f.id]).trim()); }
+function fieldError(f) {
+  const v = String(values[f.id] || '').trim();
+  if (f.required && !filled(f)) return 'שדה חובה';
+  if (f.type === 'number' && v && !/^[\d\s-]+$/.test(v)) return 'ספרות בלבד';
+  if (f.minLen && v && v.replace(/\s/g, '').length < f.minLen) return `לפחות ${f.minLen} תווים`;
+  return '';
+}
 
-// מצב הקישור: s = תחנה קבועה, r = מרחב קבוע (בוחרים תחנה), בלי פרמטר = בחירה חופשית
-let LOCK = null; // { type: 'station' | 'region', region }
-function stationBlock() {
+// ---------- מבנה הדף ----------
+function stepHead(n, title, sub, id) {
+  return `<div class="step-h"><span class="step-n" id="sn-${id}">${n}</span><div><h2>${title}</h2>${sub ? `<div class="mut">${sub}</div>` : ''}</div></div>`;
+}
+
+function stationHtml() {
   const st = CFG.stations.find(x => x.id === station);
-  if (LOCK && LOCK.type === 'station' && st) {
-    return `<div class="mut" style="margin-bottom:6px">תחנה / יחידה</div><span class="chip">${esc(st.name)} · ${esc(st.region)}</span>`;
-  }
+  if (LOCK && LOCK.type === 'station' && st) return `<span class="chip">${esc(st.name)} · ${esc(st.region)}</span>`;
   if (LOCK && LOCK.type === 'region') {
-    const opts = CFG.stations.filter(x => x.region === LOCK.region);
-    return `<div class="mut" style="margin-bottom:6px">מרחב</div><span class="chip">${esc(LOCK.region)}</span>
-      <label class="f" style="margin-top:14px">באיזו תחנה / יחידה אתה משרת?</label>
-      <select class="inp" id="selStation"><option value="">בחר את התחנה שלך…</option>${opts.map(o => `<option value="${o.id}" ${o.id === station ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select>`;
+    return `<div class="opts">${CFG.stations.filter(x => x.region === LOCK.region).map(o => `<button class="opt ${o.id === station ? 'on' : ''}" data-st="${o.id}"><span class="dot">${CHECK}</span>${esc(o.name)}</button>`).join('')}</div>`;
   }
-  const curRegion = st ? st.region : (stationBlock.region || '');
-  const opts = CFG.stations.filter(x => x.region === curRegion);
-  return `<div class="row">
-    <div><label class="f">מרחב</label><select class="inp" id="selRegion"><option value="">בחר…</option>${regions().map(r => `<option ${r === curRegion ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select></div>
-    <div><label class="f">תחנה / יחידה</label><select class="inp" id="selStation" ${curRegion ? '' : 'disabled'}><option value="">בחר…</option>${opts.map(o => `<option value="${o.id}" ${o.id === station ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></div>
-  </div>`;
+  const cur = st ? st.region : (stationHtml.region || '');
+  return `<div class="opts" style="margin-bottom:12px">${regions().map(r => `<button class="opt sm ${r === cur ? 'on' : ''}" data-rg="${esc(r)}"><span class="dot">${CHECK}</span>${esc(r)}</button>`).join('')}</div>
+    ${cur ? `<div class="mut" style="margin:4px 2px 8px">באיזו תחנה / יחידה אתה משרת?</div><div class="opts">${CFG.stations.filter(x => x.region === cur).map(o => `<button class="opt ${o.id === station ? 'on' : ''}" data-st="${o.id}"><span class="dot">${CHECK}</span>${esc(o.name)}</button>`).join('')}</div>` : ''}`;
 }
 
 function render() {
+  const sf = sigFields();
   $('#main').innerHTML = `
-    <div class="card" id="stCard">
-      <h2>${esc(CFG.settings.title)}</h2>
-      <p class="mut" style="margin:0 0 14px">${esc(CFG.settings.intro)}</p>
-      ${stationBlock()}
-    </div>
-    <div style="height:14px"></div>
-    <div class="mut" style="margin:0 4px 8px;font-size:13px">לחץ על כל שדה מסומן בטופס כדי למלא אותו. בסיום — חתימה ושליחה.</div>
-    <div class="sheet-paper" id="paper">${FORM.pages.map((p, i) => `<div class="pg" data-p="${i}">${p.src ? `<img src="${esc(p.src)}" alt="הטופס">` : `<canvas></canvas>`}</div>`).join('')}</div>
-    <div style="height:20px"></div>`;
-  const r = $('#selRegion'), s = $('#selStation');
-  if (r) r.onchange = () => { stationBlock.region = r.value; station = null; render(); };
-  if (s) s.onchange = () => { station = s.value || null; update(); };
-  FORM.pages.forEach(async (p, i) => {
-    const pg = $(`.pg[data-p="${i}"]`);
-    if (!p.src) { const c = await renderPage(FORM, i, {}, {}, 1240); const cv = pg.querySelector('canvas'); cv.replaceWith(c); }
+    <section class="card step" id="step-st">${stepHead(1, LOCK && LOCK.type === 'station' ? 'התחנה שלך' : 'באיזו תחנה אתה משרת?', LOCK && LOCK.type === 'region' ? esc(LOCK.region) + ' · בחר את התחנה שלך' : '', 'st')}<div id="stBox">${stationHtml()}</div></section>
+
+    <section class="card step" id="step-det">${stepHead(2, 'הפרטים שלך', 'כל השדות חובה', 'det')}
+      <div class="grid2">${inputFields().map(f => f.type === 'checkbox'
+        ? `<label class="cbx" data-f="${f.id}"><input type="checkbox" data-in="${f.id}" ${values[f.id] ? 'checked' : ''}> ${esc(f.label)}</label>`
+        : `<div class="fi" data-f="${f.id}"><label class="f" for="in-${f.id}">${esc(f.label)}${f.required ? ' <b class="req">*</b>' : ''}</label>
+            <input class="inp big" id="in-${f.id}" data-in="${f.id}" ${f.type === 'number' ? 'inputmode="numeric" pattern="[0-9]*"' : f.type === 'date' ? 'type="date"' : ''} autocomplete="off" enterkeyhint="next" value="${esc(values[f.id] || '')}">
+            <div class="ferr"></div></div>`).join('')}</div>
+    </section>
+
+    ${sf.map((f, i) => `<section class="card step" id="step-sig-${f.id}">${stepHead(3 + i, esc(f.label), 'חתום עם האצבע בתוך המסגרת', 'sig-' + f.id)}
+      <div class="pad big" data-pad="${f.id}"><canvas></canvas><div class="base"></div><div class="hint">✍ חתום כאן</div></div>
+      <div class="row" style="margin-top:10px"><button class="btn light sm" data-clear="${f.id}">ניקוי וחתימה מחדש</button><span class="sig-ok mut" data-sigok="${f.id}"></span></div>
+    </section>`).join('')}
+
+    <section class="card step" id="step-prev">${stepHead(3 + sf.length, 'הטופס שלך', 'כך ייראה הטופס החתום. אפשר גם ללחוץ על שדה בטופס כדי לתקן.', 'prev')}
+      <div class="sheet-paper" id="paper">${FORM.pages.map((p, i) => `<div class="pg" data-p="${i}">${p.src ? `<img src="${esc(p.src)}" alt="הטופס">` : '<canvas></canvas>'}</div>`).join('')}</div>
+    </section>
+    <div style="height:10px"></div>`;
+
+  // בחירת מרחב / תחנה
+  $$('[data-rg]').forEach(b => b.onclick = () => { stationHtml.region = b.dataset.rg; station = null; $('#stBox').innerHTML = stationHtml(); bindStation(); update(); });
+  bindStation();
+
+  // שדות
+  $$('[data-in]').forEach(inp => {
+    const f = FORM.fields.find(x => x.id === inp.dataset.in);
+    inp.oninput = () => { values[f.id] = inp.type === 'checkbox' ? inp.checked : inp.value; inp.closest('.fi, .cbx').classList.remove('bad'); paintFields(); update(); };
+    inp.onchange = inp.oninput;
+    inp.onblur = () => showErr(f);
+    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const all = $$('input.inp[data-in]'); const i = all.indexOf(inp); if (all[i + 1]) all[i + 1].focus(); else { inp.blur(); goTo(firstMissing()); } } };
   });
+
+  // חתימות
+  sf.forEach(f => makePad(f));
+
+  FORM.pages.forEach(async (p, i) => { if (!p.src) { const c = await renderPage(FORM, i, {}, {}, 1240); $(`.pg[data-p="${i}"] canvas`).replaceWith(c); } });
   drawFields();
   $('#dock').classList.remove('hidden');
   update();
   new ResizeObserver(sizeFonts).observe($('#paper'));
 }
 
+function bindStation() {
+  $$('[data-st]').forEach(b => b.onclick = () => {
+    station = b.dataset.st; $$('[data-st]').forEach(x => x.classList.toggle('on', x === b)); update();
+    // מילוי מוצע ליחידה לפי התחנה (ניתן לשינוי)
+    const unit = FORM.fields.find(f => f.id === 'unit');
+    if (unit && !values.unit) { const st = CFG.stations.find(x => x.id === station); values.unit = st.name; const i = $('#in-unit'); if (i) i.value = st.name; paintFields(); update(); }
+    setTimeout(() => goTo(firstMissing(), true), 250);
+  });
+}
+
+function showErr(f) {
+  const box = $(`[data-f="${f.id}"]`); if (!box) return;
+  const e = fieldError(f); const el = box.querySelector('.ferr');
+  if (el) el.textContent = e && (values[f.id] !== undefined) ? e : '';
+  box.classList.toggle('bad', !!(e && values[f.id] !== undefined));
+}
+
+// ---------- לוח חתימה ----------
+function makePad(f) {
+  const wrap = $(`[data-pad="${f.id}"]`), c = wrap.querySelector('canvas'), ctx = c.getContext('2d');
+  const dpr = Math.max(1, window.devicePixelRatio || 1);
+  let strokes = 0, drawing = false, pts = [], minX, minY, maxX, maxY;
+  const reset = () => { const r = c.getBoundingClientRect(); c.width = r.width * dpr; c.height = r.height * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = '#0a1a3f'; ctx.lineWidth = 2.8; strokes = 0; minX = minY = 1e9; maxX = maxY = -1; wrap.classList.remove('signed'); };
+  reset();
+  const pos = e => { const r = c.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const ext = p => { minX = Math.min(minX, p.x); minY = Math.min(minY, p.y); maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y); };
+  c.onpointerdown = e => { e.preventDefault(); c.setPointerCapture(e.pointerId); drawing = true; const p = pos(e); pts = [p]; ext(p); ctx.beginPath(); ctx.arc(p.x, p.y, 1.3, 0, 7); ctx.fillStyle = '#0a1a3f'; ctx.fill(); wrap.classList.add('signed'); strokes++; };
+  c.onpointermove = e => {
+    if (!drawing) return; e.preventDefault();
+    for (const ev of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e])) {
+      const p = pos(ev); pts.push(p); ext(p);
+      if (pts.length >= 3) { const a = pts[pts.length - 3], b = pts[pts.length - 2]; ctx.beginPath(); ctx.moveTo((a.x + b.x) / 2, (a.y + b.y) / 2); ctx.quadraticCurveTo(b.x, b.y, (b.x + p.x) / 2, (b.y + p.y) / 2); ctx.stroke(); }
+    }
+  };
+  const end = () => {
+    if (!drawing) return; drawing = false;
+    if (maxX - minX < 25 && maxY - minY < 12) { delete sigs[f.id]; } else {
+      const pad = 6, sx = Math.max(0, (minX - pad) * dpr), sy = Math.max(0, (minY - pad) * dpr);
+      const sw = Math.min(c.width - sx, (maxX - minX + pad * 2) * dpr), sh = Math.min(c.height - sy, (maxY - minY + pad * 2) * dpr);
+      const k = Math.min(1, 700 / sw); const o = document.createElement('canvas'); o.width = Math.round(sw * k); o.height = Math.round(sh * k);
+      o.getContext('2d').drawImage(c, sx, sy, sw, sh, 0, 0, o.width, o.height);
+      sigs[f.id] = o.toDataURL('image/png');
+    }
+    paintFields(); update();
+  };
+  c.onpointerup = c.onpointercancel = end;
+  $(`[data-clear="${f.id}"]`).onclick = () => { ctx.clearRect(0, 0, c.width, c.height); reset(); delete sigs[f.id]; paintFields(); update(); };
+}
+
+// ---------- הטופס המקורי (תצוגה חיה) ----------
 function drawFields() {
-  $$('.fld').forEach(e => e.remove());
   for (const f of FORM.fields) {
     const pg = $(`.pg[data-p="${f.page}"]`); if (!pg) continue;
     const d = document.createElement('div');
-    d.className = 'fld' + (f.required ? ' req' : '') + (f.type === 'signature' ? ' sig' : '') + (f.type === 'checkbox' ? ' cb' : '');
+    d.className = 'fld' + (f.type === 'signature' ? ' sig' : '') + (f.type === 'checkbox' ? ' cb' : '');
     d.dataset.id = f.id;
     Object.assign(d.style, { left: f.x * 100 + '%', top: f.y * 100 + '%', width: f.w * 100 + '%', height: f.h * 100 + '%' });
-    d.onclick = () => openField(f);
+    d.onclick = () => f.type === 'signature' ? goTo('sig-' + f.id) : focusField(f);
     pg.appendChild(d);
   }
   paintFields(); sizeFonts();
 }
-
-function filled(f) { return f.type === 'signature' ? !!sigs[f.id] : f.type === 'checkbox' ? values[f.id] === true : !!(values[f.id] && String(values[f.id]).trim()); }
-
 function paintFields() {
   for (const f of FORM.fields) {
     const d = $(`.fld[data-id="${f.id}"]`); if (!d) continue;
-    const ok = filled(f);
-    d.classList.toggle('empty', !ok); d.classList.toggle('done', ok); d.classList.remove('err');
+    const ok = filled(f); d.classList.toggle('empty', !ok); d.classList.toggle('done', ok);
     if (f.type === 'signature') d.innerHTML = ok ? `<img src="${sigs[f.id]}" alt="">` : `<span class="ph">✍ ${esc(f.label)}</span>`;
     else d.innerHTML = ok ? esc(displayValue(f, values[f.id])) : `<span class="ph">${esc(f.label.split(' (')[0])}</span>`;
   }
 }
-
 function sizeFonts() {
   const pg = $('.pg'); if (!pg) return; const W = pg.clientWidth;
-  for (const f of FORM.fields) { const d = $(`.fld[data-id="${f.id}"]`); if (d) d.style.fontSize = Math.max(8, (f.fontSize || 0.02) * W) + 'px'; }
+  for (const f of FORM.fields) { const d = $(`.fld[data-id="${f.id}"]`); if (d) d.style.fontSize = Math.max(7, (f.fontSize || 0.02) * W) + 'px'; }
 }
 
-const missing = () => FORM.fields.filter(f => f.required && !filled(f));
+// ---------- ניווט והתקדמות ----------
+function firstMissing() {
+  if (!station) return 'st';
+  const f = inputFields().find(f => fieldError(f)); if (f) return 'f:' + f.id;
+  const s = sigFields().find(f => f.required && !sigs[f.id]); if (s) return 'sig-' + s.id;
+  return 'prev';
+}
+function focusField(f) { const i = $(`#in-${f.id}`); if (!i) return; i.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => i.focus({ preventScroll: true }), 350); }
+function goTo(target, quiet) {
+  if (target.startsWith('f:')) { const f = FORM.fields.find(x => x.id === target.slice(2)); if (!quiet) { if (values[f.id] === undefined) values[f.id] = ''; showErr(f); } return focusField(f); }
+  const el = $('#step-' + target); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 
 function update() {
-  const req = FORM.fields.filter(f => f.required);
-  const done = req.length - missing().length;
-  $('#pbar').style.width = (req.length ? done / req.length * 100 : 100) + '%';
-  $('#ptxt').textContent = `${done} מתוך ${req.length} שדות`;
+  const inF = inputFields(), sf = sigFields();
+  const stepsOk = { st: !!station, det: inF.every(f => !fieldError(f)) };
+  sf.forEach(f => stepsOk['sig-' + f.id] = !f.required || !!sigs[f.id]);
+  const allOk = Object.values(stepsOk).every(Boolean);
+  stepsOk.prev = allOk;
+  for (const [k, ok] of Object.entries(stepsOk)) { const n = $('#sn-' + k); if (n) { n.classList.toggle('ok', ok); n.closest('.step').classList.toggle('ok', ok); } }
+  $$('[data-sigok]').forEach(e => e.textContent = sigs[e.dataset.sigok] ? '✓ החתימה נקלטה' : '');
+  const total = 1 + inF.filter(f => f.required).length + sf.filter(f => f.required).length;
+  const done = (station ? 1 : 0) + inF.filter(f => f.required && !fieldError(f)).length + sf.filter(f => f.required && sigs[f.id]).length;
+  $('#pbar').style.width = (done / total * 100) + '%';
+  $('#ptxt').textContent = allOk ? 'הכול מוכן ✓' : `${done} מתוך ${total}`;
   const b = $('#mainBtn');
-  if (missing().length) { b.className = 'btn block'; b.textContent = done ? `המשך למילוי (${missing().length} נותרו)` : 'התחל מילוי'; b.onclick = () => openField(missing()[0]); }
-  else if (!station) { b.className = 'btn block'; b.textContent = 'בחר את התחנה שלך'; b.onclick = () => { $('#stCard').scrollIntoView({ behavior: 'smooth', block: 'center' }); const s = $('#selStation:not([disabled])') || $('#selRegion'); if (s) s.focus(); toast('יש לבחור את התחנה שלך', 1); }; }
-  else { b.className = 'btn block ok'; b.textContent = 'שליחת הטופס החתום'; b.onclick = submit; }
-}
-
-function closeModal() { const m = $('.modal'); if (m) m.remove(); }
-
-function afterSave() { paintFields(); update(); closeModal(); const next = missing()[0]; if (next && openField.chain) setTimeout(() => openField(next), 120); }
-
-function openField(f) {
-  closeModal();
-  if (f.type === 'date' && f.auto === 'today') { toast('התאריך ממולא אוטומטית'); return; }
-  if (f.type === 'checkbox') { values[f.id] = !values[f.id]; paintFields(); update(); return; }
-  const d = $(`.fld[data-id="${f.id}"]`); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  openField.chain = true;
-  if (f.type === 'signature') return openSig(f);
-  const m = document.createElement('div'); m.className = 'modal';
-  const t = f.type === 'number' ? 'text" inputmode="numeric" pattern="[0-9]*' : f.type === 'date' ? 'date' : 'text';
-  const left = missing().filter(x => x.id !== f.id).length;
-  m.innerHTML = `<div class="box">
-    <h3>${esc(f.label)}${f.required ? ' <span style="color:var(--bad)">*</span>' : ''}</h3>
-    <div class="mut">${f.required ? 'שדה חובה' : 'שדה רשות'}</div>
-    <input class="inp" id="fv" type="${t}" autocomplete="off" style="margin-top:12px;font-size:18px" value="${esc(values[f.id] || '')}">
-    <div class="err-box hidden" id="fe"></div>
-    <div class="acts"><button class="btn light" id="fc">ביטול</button><button class="btn" id="fs">${left ? 'שמירה והבא' : 'שמירה'}</button></div></div>`;
-  document.body.appendChild(m);
-  const inp = $('#fv'); setTimeout(() => inp.focus(), 60);
-  const save = () => {
-    const v = inp.value.trim();
-    if (f.required && !v) { $('#fe').textContent = 'זהו שדה חובה'; $('#fe').classList.remove('hidden'); return; }
-    if (f.type === 'number' && v && !/^[\d\s-]+$/.test(v)) { $('#fe').textContent = 'ספרות בלבד'; $('#fe').classList.remove('hidden'); return; }
-    if (f.minLen && v.replace(/\s/g, '').length < f.minLen) { $('#fe').textContent = `לפחות ${f.minLen} תווים`; $('#fe').classList.remove('hidden'); return; }
-    values[f.id] = v; afterSave();
-  };
-  $('#fs').onclick = save; inp.onkeydown = e => { if (e.key === 'Enter') save(); };
-  $('#fc').onclick = () => { openField.chain = false; closeModal(); };
-  m.onclick = e => { if (e.target === m) { openField.chain = false; closeModal(); } };
-}
-
-function openSig(f) {
-  const m = document.createElement('div'); m.className = 'modal';
-  m.innerHTML = `<div class="box">
-    <h3>${esc(f.label)}</h3><div class="mut">חתום עם האצבע בתוך המסגרת</div>
-    <div class="pad"><canvas id="pc"></canvas><div class="base"></div><div class="hint" id="ph">חתום כאן</div></div>
-    <div class="acts"><button class="btn light" id="sc">ניקוי</button><button class="btn" id="ss">אישור חתימה</button></div>
-    <button class="btn light block" id="sx" style="margin-top:10px">ביטול</button></div>`;
-  document.body.appendChild(m);
-  const c = $('#pc'), ctx = c.getContext('2d'); const dpr = Math.max(1, window.devicePixelRatio || 1);
-  const fit = () => { const r = c.getBoundingClientRect(); c.width = r.width * dpr; c.height = r.height * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = '#0a1a3f'; ctx.lineWidth = 2.6; };
-  fit();
-  let drawing = false, pts = [], strokes = 0, minX = 1e9, minY = 1e9, maxX = -1, maxY = -1;
-  const pos = e => { const r = c.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-  c.onpointerdown = e => { e.preventDefault(); c.setPointerCapture(e.pointerId); drawing = true; const p = pos(e); pts = [p]; ctx.beginPath(); ctx.arc(p.x, p.y, 1.2, 0, 7); ctx.fillStyle = '#0a1a3f'; ctx.fill(); $('#ph').style.display = 'none'; strokes++; ext(p); };
-  const ext = p => { minX = Math.min(minX, p.x); minY = Math.min(minY, p.y); maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y); };
-  c.onpointermove = e => {
-    if (!drawing) return; e.preventDefault();
-    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-    for (const ev of evs) {
-      const p = pos(ev); pts.push(p); ext(p);
-      if (pts.length >= 3) { const a = pts[pts.length - 3], b = pts[pts.length - 2]; const m1 = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, m2 = { x: (b.x + p.x) / 2, y: (b.y + p.y) / 2 }; ctx.beginPath(); ctx.moveTo(m1.x, m1.y); ctx.quadraticCurveTo(b.x, b.y, m2.x, m2.y); ctx.stroke(); }
-    }
-  };
-  c.onpointerup = c.onpointercancel = () => { drawing = false; };
-  $('#sc').onclick = () => { ctx.clearRect(0, 0, c.width, c.height); strokes = 0; minX = minY = 1e9; maxX = maxY = -1; $('#ph').style.display = ''; };
-  $('#sx').onclick = () => { openField.chain = false; closeModal(); };
-  $('#ss').onclick = () => {
-    if (!strokes || (maxX - minX < 25 && maxY - minY < 12)) { toast('החתימה קצרה מדי — חתום שוב', 1); return; }
-    const pad = 6, sx = Math.max(0, (minX - pad) * dpr), sy = Math.max(0, (minY - pad) * dpr);
-    const sw = Math.min(c.width - sx, (maxX - minX + pad * 2) * dpr), sh = Math.min(c.height - sy, (maxY - minY + pad * 2) * dpr);
-    const k = Math.min(1, 700 / sw);
-    const o = document.createElement('canvas'); o.width = Math.round(sw * k); o.height = Math.round(sh * k);
-    o.getContext('2d').drawImage(c, sx, sy, sw, sh, 0, 0, o.width, o.height);
-    sigs[f.id] = o.toDataURL('image/png'); afterSave();
-  };
+  if (allOk) { b.className = 'btn block ok'; b.textContent = 'שליחת הטופס החתום'; b.onclick = submit; }
+  else {
+    const m = firstMissing(); b.className = 'btn block';
+    b.textContent = m === 'st' ? 'בחר את התחנה שלך' : m.startsWith('f:') ? 'המשך למילוי הפרטים' : 'המשך לחתימה';
+    b.onclick = () => goTo(m);
+  }
 }
 
 async function submit() {

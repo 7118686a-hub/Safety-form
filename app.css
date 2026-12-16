@@ -168,3 +168,47 @@ body{background:radial-gradient(1200px 600px at 50% -10%,#e7edf8 0%,var(--bg) 60
 #main>.card,.wrap>.card{background:rgba(255,255,255,.82);backdrop-filter:blur(2px)}
 .dock{background:rgba(243,245,249,.78)}
 @media(min-width:900px){#paper{max-width:680px;margin:0 auto}}
+
+/* ===== דף השוטר — שלבים ===== */
+.step{scroll-margin-top:84px;transition:border-color .2s}
+.step+.step{margin-top:14px}
+.step.ok{border-color:#bfe6d2}
+.step-h{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.step-h h2{margin:0;font-size:19px}
+.step-h .mut{font-size:13.5px;margin-top:1px}
+.step-n{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:16px;background:var(--blue-l);color:var(--blue);transition:.2s}
+.step-n.ok{background:var(--ok);color:#fff;font-size:0}
+.step-n.ok::after{content:"✓";font-size:18px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.opt{display:flex;align-items:center;gap:10px;text-align:right;padding:15px 14px;border:1.8px solid var(--line);border-radius:13px;background:#fff;font-weight:700;font-size:16px;cursor:pointer;transition:.15s;min-height:56px}
+.opt.sm{padding:11px 12px;min-height:46px;font-size:15px}
+.opt:active{transform:scale(.98)}
+.opt .dot{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #c6cedd;display:grid;place-items:center;color:transparent;transition:.15s}
+.opt.on{border-color:var(--blue);background:var(--blue-l);color:var(--blue)}
+.opt.on .dot{background:var(--blue);border-color:var(--blue);color:#fff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+@media(max-width:520px){.grid2{grid-template-columns:1fr}}
+.fi label.f{margin-top:8px;font-size:14px;color:var(--ink)}
+.req{color:var(--bad)}
+.inp.big{font-size:18px;padding:14px 15px;border-radius:12px;background:#fff}
+.fi.bad .inp{border-color:var(--bad);background:#fff7f7}
+.ferr{color:var(--bad);font-size:13px;min-height:17px;margin-top:3px}
+.cbx{display:flex;align-items:center;gap:10px;padding:12px;border:1.5px solid var(--line);border-radius:12px;font-weight:600;margin-top:10px}
+.cbx input{width:22px;height:22px;accent-color:var(--blue)}
+.cbx.bad{border-color:var(--bad)}
+.pad.big{height:min(52vw,240px);margin-top:0;background:#fff}
+.pad.signed .hint{display:none}
+.pad.signed{border-style:solid;border-color:#9fb4dc}
+.sig-ok{color:var(--ok);font-weight:700;align-self:center;flex:1;text-align:left}
+#step-prev .sheet-paper{box-shadow:0 2px 14px rgba(11,31,58,.12)}
+.fld{pointer-events:auto}
+.fld.empty{border-color:rgba(243,180,0,.95);background:rgba(255,206,46,.16)}
+
+/* פתיח קומפקטי בטלפון */
+@media(max-width:560px){
+  .hero{padding:22px 16px 26px}
+  .hero-logo{width:96px}
+  .hero h1{font-size:27px}
+  .hero-sub{font-size:15.5px}
+  .hero-meta{margin:14px 0 16px}
+}
