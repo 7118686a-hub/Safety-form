@@ -10,14 +10,17 @@ const store = makeStore();
 
 // ---------- ברירות מחדל ----------
 const DEFAULT_STATIONS = [
+  { id: 'mateh-zion', name: 'מטה מרחב ציון', region: 'מרחב ציון', expected: 0 },
   { id: 'moriah', name: 'תחנת מוריה', region: 'מרחב ציון', expected: 0 },
   { id: 'lev-habira', name: 'תחנת לב הבירה', region: 'מרחב ציון', expected: 0 },
   { id: 'beit-shemesh', name: 'תחנת בית שמש', region: 'מרחב ציון', expected: 0 },
   { id: 'harel', name: 'תחנת הראל', region: 'מרחב ציון', expected: 0 },
+  { id: 'mateh-kedem', name: 'מטה מרחב קדם', region: 'מרחב קדם', expected: 0 },
   { id: 'oz', name: 'תחנת עוז', region: 'מרחב קדם', expected: 0 },
   { id: 'shalem', name: 'תחנת שלם', region: 'מרחב קדם', expected: 0 },
   { id: 'shafat', name: 'תחנת שפט', region: 'מרחב קדם', expected: 0 },
   { id: 'david', name: 'מרחב דוד', region: 'מרחב דוד', expected: 0 },
+  { id: 'mateh-mahoz', name: 'מטה מחוז', region: 'מחוז ירושלים', expected: 0 },
   { id: 'agam', name: 'אג״מ ירושלים', region: 'מחוז ירושלים', expected: 0 },
   { id: 'aham', name: 'אח״מ ירושלים', region: 'מחוז ירושלים', expected: 0 },
   { id: 'yamar', name: 'ימ״ר ירושלים', region: 'מחוז ירושלים', expected: 0 },

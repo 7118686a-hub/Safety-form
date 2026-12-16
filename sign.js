@@ -104,10 +104,19 @@ function render() {
 
 function bindStation() {
   $$('[data-st]').forEach(b => b.onclick = () => {
-    station = b.dataset.st; $$('[data-st]').forEach(x => x.classList.toggle('on', x === b)); update();
+    const prev = CFG.stations.find(x => x.id === station);
+    // לחיצה נוספת על התחנה שנבחרה מבטלת את הבחירה
+    if (station === b.dataset.st) {
+      station = null; b.classList.remove('on');
+      if (prev && values.unit === prev.name) { values.unit = ''; const i = $('#in-unit'); if (i) i.value = ''; }
+      paintFields(); update(); return;
+    }
+    station = b.dataset.st; $$('[data-st]').forEach(x => x.classList.toggle('on', x === b));
     // מילוי מוצע ליחידה לפי התחנה (ניתן לשינוי)
+    const st = CFG.stations.find(x => x.id === station);
     const unit = FORM.fields.find(f => f.id === 'unit');
-    if (unit && !values.unit) { const st = CFG.stations.find(x => x.id === station); values.unit = st.name; const i = $('#in-unit'); if (i) i.value = st.name; paintFields(); update(); }
+    if (unit && (!values.unit || (prev && values.unit === prev.name))) { values.unit = st.name; const i = $('#in-unit'); if (i) i.value = st.name; }
+    paintFields(); update();
     setTimeout(() => goTo(firstMissing(), true), 250);
   });
 }
