@@ -4,7 +4,7 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // מזהה קצר לכל מרחב (לקישור)
-const REGION_SLUGS = { 'מרחב ציון': 'zion', 'מרחב קדם': 'kedem', 'מרחב דוד': 'david' };
+const REGION_SLUGS = { 'מרחב ציון': 'zion', 'מרחב קדם': 'kedem', 'מרחב דוד': 'david', 'מחוז ירושלים': 'mahoz' };
 function regionSlug(name) {
   if (REGION_SLUGS[name]) return REGION_SLUGS[name];
   let h = 5381; for (const ch of name) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0;

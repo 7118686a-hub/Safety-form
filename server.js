@@ -17,11 +17,11 @@ const DEFAULT_STATIONS = [
   { id: 'oz', name: 'תחנת עוז', region: 'מרחב קדם', expected: 0 },
   { id: 'shalem', name: 'תחנת שלם', region: 'מרחב קדם', expected: 0 },
   { id: 'shafat', name: 'תחנת שפט', region: 'מרחב קדם', expected: 0 },
-  { id: 'mahoz', name: 'מחוז ירושלים', region: 'מרחב דוד', expected: 0 },
-  { id: 'agam', name: 'אג״מ ירושלים', region: 'מרחב דוד', expected: 0 },
-  { id: 'aham', name: 'אח״מ ירושלים', region: 'מרחב דוד', expected: 0 },
-  { id: 'yamar', name: 'ימ״ר ירושלים', region: 'מרחב דוד', expected: 0 },
-  { id: 'atan', name: 'את״ן ירושלים', region: 'מרחב דוד', expected: 0 },
+  { id: 'david', name: 'מרחב דוד', region: 'מרחב דוד', expected: 0 },
+  { id: 'agam', name: 'אג״מ ירושלים', region: 'מחוז ירושלים', expected: 0 },
+  { id: 'aham', name: 'אח״מ ירושלים', region: 'מחוז ירושלים', expected: 0 },
+  { id: 'yamar', name: 'ימ״ר ירושלים', region: 'מחוז ירושלים', expected: 0 },
+  { id: 'atan', name: 'את״ן ירושלים', region: 'מחוז ירושלים', expected: 0 },
 ];
 const DEFAULT_SETTINGS = {
   orgName: 'מחוז ירושלים',

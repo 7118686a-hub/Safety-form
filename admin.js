@@ -52,44 +52,83 @@ function setupScreen() {
   };
 }
 
-const TABS = [['dash', 'לוח בקרה'], ['subs', 'חתימות'], ['links', 'קישורים לשליחה'], ['form', 'עריכת הטופס', 1], ['stations', 'תחנות', 1], ['users', 'מנהלים', 1], ['settings', 'הגדרות', 1]];
+const IC = {
+  dash: '<path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-4H4zM14 4v4h6V4z"/>',
+  subs: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  links: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+  form: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/>',
+  stations: '<path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.8.8 3 2.4 3.5 5.2"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  pdf: '<path d="M6 3h9l4 4v14H6z"/><path d="M12 10v7M9 14l3 3 3-3"/>',
+  xls: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+  wa: '<path d="M3 21l1.6-4.7A8.5 8.5 0 1 1 8 19.6z"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
+};
+const ic = (n, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[n]}</svg>`;
+
+const TABS = [['dash', 'לוח בקרה'], ['subs', 'חתימות'], ['links', 'קישורים'], ['form', 'עריכת הטופס', 1], ['stations', 'תחנות', 1], ['users', 'מנהלים', 1], ['settings', 'הגדרות', 1]];
+const MAIN_TABS = ['dash', 'subs', 'links'];
 function show(tab) {
   if (tab) TAB = tab;
-  $('#main').innerHTML = (OV.volatile ? `<div class="err-box" style="margin:0 0 14px;font-weight:700">אזהרה: לא מחובר מסד נתונים (DATABASE_URL). כל החתימות יימחקו בהפעלה מחדש של השרת — יש לחבר את Neon לפני שליחת הקישור.</div>` : '') + `<nav class="tabs">${TABS.filter(t => !t[2] || isMain()).map(t => `<button data-t="${t[0]}" class="${t[0] === TAB ? 'on' : ''}">${t[1]}</button>`).join('')}</nav><div id="view"></div>`;
-  $$('.tabs button').forEach(b => b.onclick = () => show(b.dataset.t));
+  const tabs = TABS.filter(t => !t[2] || isMain());
+  const extra = tabs.filter(t => !MAIN_TABS.includes(t[0]));
+  $('#main').innerHTML = (OV.volatile ? `<div class="err-box" style="margin:0 0 14px;font-weight:700">אזהרה: לא מחובר מסד נתונים (DATABASE_URL). כל החתימות יימחקו בהפעלה מחדש של השרת — יש לחבר את Neon לפני שליחת הקישור.</div>` : '')
+    + `<nav class="tabs desk">${tabs.map(t => `<button data-t="${t[0]}" class="${t[0] === TAB ? 'on' : ''}">${ic(t[0], 17)}${t[1]}</button>`).join('')}</nav>
+    <div class="vtitle">${(tabs.find(t => t[0] === TAB) || [])[1] || ''}</div><div id="view"></div>`;
+  let bn = $('#bnav');
+  if (!bn) { bn = document.createElement('nav'); bn.id = 'bnav'; document.body.appendChild(bn); }
+  bn.innerHTML = tabs.filter(t => MAIN_TABS.includes(t[0])).map(t => `<button data-t="${t[0]}" class="${t[0] === TAB ? 'on' : ''}">${ic(t[0], 22)}<span>${t[1]}</span></button>`).join('')
+    + (extra.length ? `<button id="moreBtn" class="${MAIN_TABS.includes(TAB) ? '' : 'on'}">${ic('more', 22)}<span>עוד</span></button>` : '');
+  $$('[data-t]').forEach(b => b.onclick = () => { window.scrollTo(0, 0); show(b.dataset.t); });
+  if ($('#moreBtn')) $('#moreBtn').onclick = () => {
+    const m = document.createElement('div'); m.className = 'modal';
+    m.innerHTML = `<div class="box"><h3 style="margin-bottom:12px">ניהול נוסף</h3><div class="menu">${extra.map(t => `<button data-m="${t[0]}">${ic(t[0], 22)}<span>${t[1]}</span></button>`).join('')}</div><button class="btn light block" style="margin-top:12px" id="mx">סגירה</button></div>`;
+    document.body.appendChild(m); m.onclick = e => { if (e.target === m) m.remove(); }; $('#mx').onclick = () => m.remove();
+    $$('[data-m]', m).forEach(b => b.onclick = () => { m.remove(); window.scrollTo(0, 0); show(b.dataset.m); });
+  };
   ({ dash, subs: subsView, links, form: formEditor, stations: stationsView, users: usersView, settings: settingsView })[TAB]();
 }
 
 function byRegion(list) { const m = new Map(); list.forEach(s => { if (!m.has(s.region)) m.set(s.region, []); m.get(s.region).push(s); }); return m; }
 
 // ---------- לוח בקרה ----------
+function ring(pct) {
+  const r = 34, c = 2 * Math.PI * r;
+  return `<svg width="88" height="88" viewBox="0 0 88 88"><circle cx="44" cy="44" r="${r}" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="9"/>
+    <circle cx="44" cy="44" r="${r}" fill="none" stroke="#d8b26a" stroke-width="9" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - Math.min(1, pct))}" transform="rotate(-90 44 44)"/>
+    <text x="44" y="50" text-anchor="middle" fill="#fff" font-size="19" font-weight="800" font-family="Heebo,Arial">${Math.round(pct * 100)}%</text></svg>`;
+}
 function dash() {
   const st = OV.stations; const total = st.reduce((a, s) => a + s.count, 0); const exp = st.reduce((a, s) => a + (s.expected || 0), 0);
-  const v = $('#view');
-  v.innerHTML = `<div class="kpis">
-      <div class="kpi"><div class="n">${total.toLocaleString('he-IL')}</div><div class="l">חתמו עד עכשיו</div></div>
-      ${exp ? `<div class="kpi"><div class="n">${exp.toLocaleString('he-IL')}</div><div class="l">צפי שוטרים</div></div>
-      <div class="kpi"><div class="n">${Math.round(total / exp * 100)}%</div><div class="l">אחוז ביצוע</div></div>` : ''}
-      <div class="kpi"><div class="n">${st.filter(s => s.count > 0).length}/${st.length}</div><div class="l">תחנות עם חתימות</div></div>
+  const reg = byRegion(st); const v = $('#view');
+  v.innerHTML = `<div class="sum">
+      ${exp ? ring(total / exp) : `<div class="sum-ic">${ic('subs', 34)}</div>`}
+      <div class="sum-t"><div class="sum-n">${total.toLocaleString('he-IL')}</div><div class="sum-l">שוטרים חתמו${exp ? ` מתוך ${exp.toLocaleString('he-IL')}` : ''}</div>
+        <div class="sum-s">${st.filter(s => s.count > 0).length} מתוך ${st.length} תחנות התחילו לחתום</div></div>
+      <div class="sum-b"><button class="btn sm" id="refresh">${ic('refresh', 16)} רענון</button><button class="btn sm" id="csvAll">${ic('xls', 16)} Excel של כולם</button></div>
     </div>
-    <div class="row" style="margin-bottom:14px;flex-wrap:wrap">
-      <button class="btn ghost" id="csvAll" style="flex:none">הורדת רשימת כל החותמים (Excel)</button>
-      <button class="btn light" id="refresh" style="flex:none">רענון</button>
-    </div>
-    ${[...byRegion(st)].map(([r, list]) => {
+    <div class="rchips">${[...reg].map(([r, l]) => `<button data-jump="${esc(r)}"><b>${l.reduce((a, s) => a + s.count, 0)}</b>${esc(r)}</button>`).join('')}</div>
+    ${[...reg].map(([r, list]) => {
       const rc = list.reduce((a, s) => a + s.count, 0), re = list.reduce((a, s) => a + (s.expected || 0), 0);
-      return `<div class="card region"><div class="region-h"><h3>${esc(r)}</h3><span class="cnt">${rc} חתמו${re ? ` מתוך ${re}` : ''}</span><span style="flex:1"></span>
-        ${list.length > 1 ? `<button class="btn sm ghost" data-rpdf="${esc(r)}">PDF לכל ${esc(r)}</button>` : ''}</div>
-        ${list.map(s => `<div class="st"><div class="num">${s.count}</div><div class="grow"><div class="nm">${esc(s.name)}</div>
-          <div class="meta">${s.expected ? `${s.count} מתוך ${s.expected} · ${Math.round(s.count / s.expected * 100)}%` : 'לא הוגדר צפי'}</div>
-          ${s.expected ? `<div class="mini"><i style="width:${Math.min(100, s.count / s.expected * 100)}%"></i></div>` : ''}</div>
-          <div class="acts"><button class="btn sm" data-pdf="${s.id}" ${s.count ? '' : 'disabled'}>הורדת PDF</button><button class="btn sm light" data-csv="${s.id}" ${s.count ? '' : 'disabled'}>Excel</button><button class="btn sm light" data-list="${s.id}">רשימה</button></div></div>`).join('')}
-      </div>`;
+      return `<section class="rsec" id="rg-${regionSlug(r)}"><div class="rsec-h"><div><h3>${esc(r)}</h3><div class="mut">${rc} חתמו${re ? ` מתוך ${re}` : ''} · ${list.length} תחנות</div></div>
+        ${rc ? `<button class="btn sm ghost" data-rpdf="${esc(r)}">${ic('pdf', 16)} PDF למרחב</button>` : ''}</div>
+        <div class="sgrid">${list.map(s => `<div class="scard ${s.count ? '' : 'zero'}">
+          <div class="scard-t"><div class="nm">${esc(s.name)}</div><div class="big">${s.count}<small>חתמו</small></div></div>
+          <div class="scard-m">${s.expected ? `<div class="mini"><i style="width:${Math.min(100, s.count / s.expected * 100)}%"></i></div><span>${Math.round(s.count / s.expected * 100)}% מתוך ${s.expected}</span>` : (s.count ? '' : `<span>עוד אין חתימות</span>`)}</div>
+          <div class="sbtns"><button class="b1" data-pdf="${s.id}" ${s.count ? '' : 'disabled'}>${ic('pdf', 17)}PDF</button><button data-csv="${s.id}" ${s.count ? '' : 'disabled'}>${ic('xls', 17)}Excel</button><button data-list="${s.id}" ${s.count ? '' : 'disabled'}>${ic('list', 17)}רשימה</button></div>
+        </div>`).join('')}</div></section>`;
     }).join('')}`;
   $$('[data-pdf]', v).forEach(b => b.onclick = () => stationPdf([b.dataset.pdf]));
   $$('[data-rpdf]', v).forEach(b => b.onclick = () => stationPdf(OV.stations.filter(s => s.region === b.dataset.rpdf && s.count).map(s => s.id), b.dataset.rpdf));
   $$('[data-csv]', v).forEach(b => b.onclick = () => csv(b.dataset.csv));
-  $$('[data-list]', v).forEach(b => b.onclick = () => { subsView.station = b.dataset.list; show('subs'); });
+  $$('[data-list]', v).forEach(b => b.onclick = () => { subsView.station = b.dataset.list; window.scrollTo(0, 0); show('subs'); });
+  $$('[data-jump]', v).forEach(b => b.onclick = () => $('#rg-' + regionSlug(b.dataset.jump)).scrollIntoView({ behavior: 'smooth', block: 'start' }));
   $('#csvAll').onclick = () => csv(null);
   $('#refresh').onclick = async () => { await load(); show(); toast('עודכן'); };
 }
@@ -164,25 +203,30 @@ async function csv(id) {
 // ---------- חתימות ----------
 async function subsView() {
   const v = $('#view'); const cols = textCols(OV.form);
-  v.innerHTML = `<div class="card"><div class="row" style="flex-wrap:wrap;align-items:end">
-      <div style="min-width:200px"><label class="f">תחנה</label><select class="inp" id="fs"><option value="">כל התחנות</option>${OV.stations.map(s => `<option value="${s.id}" ${s.id === subsView.station ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></div>
-      <div style="min-width:200px"><label class="f">חיפוש (שם / מספר אישי)</label><input class="inp" id="fq" placeholder="הקלד לחיפוש…"></div>
-    </div><div class="mut" id="cnt" style="margin:12px 0 6px"></div>
-    <div class="scroll-x"><table class="t"><thead><tr><th>נחתם</th><th>תחנה</th>${cols.map(f => `<th>${esc(f.label)}</th>`).join('')}<th></th></tr></thead><tbody id="tb"><tr><td colspan="9" class="mut">טוען…</td></tr></tbody></table></div>
-    <div id="more"></div></div>`;
-  let all = [], limit = 100;
+  const nameF = cols.find(f => f.type === 'text'), keyF = cols.find(f => f.key);
+  const rest = cols.filter(f => f !== nameF && f !== keyF);
+  v.innerHTML = `<div class="card filt">
+      <select class="inp" id="fs"><option value="">כל התחנות</option>${[...byRegion(OV.stations)].map(([r, l]) => `<optgroup label="${esc(r)}">${l.map(s => `<option value="${s.id}" ${s.id === subsView.station ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</optgroup>`).join('')}</select>
+      <input class="inp" id="fq" placeholder="חיפוש לפי שם או מספר אישי" type="search">
+    </div>
+    <div class="mut" id="cnt" style="margin:12px 4px 8px"></div><div class="slist" id="tb"><div class="card mut">טוען…</div></div><div id="more"></div>`;
+  let all = [], limit = 60;
   const draw = () => {
     const q = $('#fq').value.trim();
     const rows = q ? all.filter(s => Object.values(s.values).some(x => String(x).includes(q))) : all;
     $('#cnt').textContent = `${rows.length} חתימות`;
-    $('#tb').innerHTML = rows.slice(0, limit).map(s => `<tr><td style="white-space:nowrap">${fmtDate(s.createdAt)}</td><td>${esc(stName(s.station))}</td>${cols.map(f => `<td>${esc(displayValue(f, s.values[f.id]))}</td>`).join('')}
-      <td style="white-space:nowrap"><button class="btn sm ghost" data-v="${s.id}">צפייה</button> ${isMain() ? `<button class="btn sm bad" data-d="${s.id}">מחיקה</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="9" class="mut">אין חתימות</td></tr>`;
+    $('#tb').innerHTML = rows.slice(0, limit).map(s => `<div class="sub">
+        <div class="sub-a"><div class="nm">${esc(nameF ? s.values[nameF.id] : '')}</div>${keyF ? `<div class="pn">${esc(s.values[keyF.id])}</div>` : ''}</div>
+        <div class="sub-b">${esc(stName(s.station))} · ${rest.map(f => esc(displayValue(f, s.values[f.id]))).filter(Boolean).join(' · ')}</div>
+        <div class="sub-c"><span>${fmtDate(s.createdAt)}</span><span class="sp"></span>
+          <button class="ib" data-v="${s.id}">${ic('eye', 17)}צפייה</button>${isMain() ? `<button class="ib bad" data-d="${s.id}" aria-label="מחיקה">${ic('trash', 17)}</button>` : ''}</div>
+      </div>`).join('') || `<div class="card mut" style="text-align:center;padding:30px">אין חתימות</div>`;
     $('#more').innerHTML = rows.length > limit ? `<button class="btn light block" style="margin-top:10px">הצג עוד</button>` : '';
-    if (rows.length > limit) $('#more button').onclick = () => { limit += 200; draw(); };
+    if (rows.length > limit) $('#more button').onclick = () => { limit += 100; draw(); };
     $$('[data-v]').forEach(b => b.onclick = () => viewSub(b.dataset.v));
     $$('[data-d]').forEach(b => b.onclick = () => delSub(b.dataset.d));
   };
-  const loadList = async () => { subsView.station = $('#fs').value; all = await api('/api/admin/submissions' + (subsView.station ? '?station=' + subsView.station : '')); limit = 100; draw(); };
+  const loadList = async () => { subsView.station = $('#fs').value; all = await api('/api/admin/submissions' + (subsView.station ? '?station=' + subsView.station : '')); limit = 60; draw(); };
   $('#fs').onchange = loadList; $('#fq').oninput = draw;
   await loadList();
 }
@@ -207,13 +251,17 @@ async function delSub(id) {
 // ---------- קישורים ----------
 function links() {
   const base = location.origin + '/';
-  const row = (name, sub, url, big) => `<div class="st"><div class="grow"><div class="nm" ${big ? 'style="font-size:18px"' : ''}>${esc(name)}</div><div class="meta">${esc(sub)}</div><div class="meta" dir="ltr" style="text-align:right;word-break:break-all">${esc(url)}</div></div>
-    <div class="acts"><button class="btn sm light" data-copy="${esc(url)}">העתקה</button><a class="btn sm ok" target="_blank" href="https://wa.me/?text=${encodeURIComponent('שלום, יש להיכנס לקישור, לבחור את התחנה שלך ולחתום על טופס ההצהרה:\n' + url)}">וואטסאפ</a></div></div>`;
+  const msg = url => encodeURIComponent('שלום, יש להיכנס לקישור, לבחור את התחנה שלך ולחתום על טופס ההצהרה:\n' + url);
   const reg = byRegion(OV.stations);
-  $('#view').innerHTML = `<div class="card"><h2>קישור לכל מרחב</h2><p class="mut">שולחים לאחראי המרחב, והוא מעביר לשוטרים. מי שנכנס רואה את המרחב שלו קבוע ובוחר רק את התחנה שבה הוא משרת.</p>
-    ${[...reg].map(([r, list]) => row(r, list.map(s => s.name).join(' · '), base + '?r=' + regionSlug(r), true)).join('')}</div>
-    <details class="card"><summary style="cursor:pointer;font-weight:700">קישורים לתחנה בודדת (לא חובה)</summary><p class="mut">הקישור הזה כבר כולל את התחנה, והשוטר לא בוחר כלום.</p>
-    ${OV.stations.map(s => row(s.name, s.region, base + '?s=' + s.id)).join('')}</details>`;
+  $('#view').innerHTML = `<p class="mut" style="margin:0 4px 12px">שולחים לאחראי כל מרחב, והוא מעביר לשוטרים. מי שנכנס רואה את המרחב שלו קבוע ובוחר רק את התחנה.</p>
+    ${[...reg].map(([r, list]) => { const url = base + '?r=' + regionSlug(r); return `<div class="card lcard">
+      <div class="lcard-h"><h3>${esc(r)}</h3><span class="pill">${list.length} תחנות</span></div>
+      <div class="tags">${list.map(s => `<span>${esc(s.name)}</span>`).join('')}</div>
+      <div class="urlbox" dir="ltr">${esc(url)}</div>
+      <div class="lbtns"><a class="btn ok" target="_blank" href="https://wa.me/?text=${msg(url)}">${ic('wa', 18)} וואטסאפ</a><button class="btn light" data-copy="${esc(url)}">${ic('copy', 18)} העתקה</button></div>
+    </div>`; }).join('')}
+    <details class="card"><summary style="cursor:pointer;font-weight:700">קישור לתחנה בודדת (לא חובה)</summary><p class="mut">הקישור כבר כולל את התחנה, והשוטר לא בוחר כלום.</p>
+    ${OV.stations.map(s => `<div class="lrow"><div><b>${esc(s.name)}</b><div class="mut" style="font-size:13px">${esc(s.region)}</div></div><button class="ib" data-copy="${esc(base + '?s=' + s.id)}">${ic('copy', 17)}העתקה</button></div>`).join('')}</details>`;
   $$('[data-copy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('הקישור הועתק'); } catch (e) { prompt('העתק את הקישור:', b.dataset.copy); } });
 }
 
@@ -314,17 +362,18 @@ function edProps() {
 function stationsView() {
   let list = OV.stations.map(s => ({ id: s.id, name: s.name, region: s.region, expected: s.expected || 0, count: s.count }));
   const draw = () => {
-    $('#view').innerHTML = `<div class="card"><h2>תחנות ויחידות</h2><p class="mut">"צפי" = כמה שוטרים אמורים לחתום בתחנה (לחישוב אחוז ביצוע). מזהה התחנה מופיע בקישור — עדיף לא לשנות אחרי שליחה.</p>
-      <div class="scroll-x"><table class="t"><thead><tr><th>מרחב / מחוז</th><th>שם התחנה / יחידה</th><th>צפי</th><th>מזהה לקישור</th><th></th></tr></thead><tbody>
-      ${list.map((s, i) => `<tr><td><input class="inp" data-i="${i}" data-k="region" value="${esc(s.region)}"></td><td><input class="inp" data-i="${i}" data-k="name" value="${esc(s.name)}"></td>
-        <td style="width:100px"><input class="inp" type="number" min="0" data-i="${i}" data-k="expected" value="${s.expected}"></td>
-        <td style="width:150px"><input class="inp" dir="ltr" data-i="${i}" data-k="id" value="${esc(s.id)}" placeholder="אוטומטי"></td>
-        <td><button class="btn sm bad" data-x="${i}" ${s.count ? 'title="יש חתימות בתחנה זו"' : ''}>הסרה</button></td></tr>`).join('')}
-      </tbody></table></div>
-      <div class="row" style="margin-top:12px"><button class="btn light" id="add">+ הוספת תחנה</button><button class="btn" id="save">שמירה</button></div></div>`;
+    $('#view').innerHTML = `<p class="mut" style="margin:0 4px 12px">"צפי" = כמה שוטרים אמורים לחתום בתחנה, בשביל אחוז הביצוע. השינויים נשמרים רק בלחיצה על "שמירה".</p>
+      <div class="sgrid">${list.map((s, i) => `<div class="card ecard">
+        <label class="f">שם התחנה / יחידה</label><input class="inp" data-i="${i}" data-k="name" value="${esc(s.name)}">
+        <div class="row"><div><label class="f">מרחב</label><input class="inp" data-i="${i}" data-k="region" value="${esc(s.region)}" list="rgl"></div>
+        <div style="flex:0 0 96px"><label class="f">צפי</label><input class="inp" type="number" min="0" inputmode="numeric" data-i="${i}" data-k="expected" value="${s.expected}"></div></div>
+        <div class="row" style="align-items:center;margin-top:10px"><span class="mut" style="font-size:13px">${s.count ? s.count + ' חתימות' : 'אין חתימות'}${s.id ? ' · מזהה: ' + esc(s.id) : ''}</span><button class="ib bad" style="flex:none" data-x="${i}">${ic('trash', 16)}הסרה</button></div>
+      </div>`).join('')}</div>
+      <datalist id="rgl">${[...new Set(list.map(s => s.region))].map(r => `<option value="${esc(r)}">`).join('')}</datalist>
+      <div class="stick"><button class="btn light" id="add">+ תחנה חדשה</button><button class="btn" id="save">שמירה</button></div>`;
     $$('[data-i]').forEach(inp => inp.oninput = () => { const s = list[+inp.dataset.i]; s[inp.dataset.k] = inp.dataset.k === 'expected' ? +inp.value : inp.value; });
-    $$('[data-x]').forEach(b => b.onclick = () => { const s = list[+b.dataset.x]; if (s.count && !confirm(`בתחנה זו ${s.count} חתימות. להסיר בכל זאת? (החתימות לא יימחקו אבל לא יוצגו בלוח)`)) return; list.splice(+b.dataset.x, 1); draw(); });
-    $('#add').onclick = () => { list.push({ id: '', name: '', region: list.length ? list[list.length - 1].region : '', expected: 0 }); draw(); };
+    $$('[data-x]').forEach(b => b.onclick = () => { const s = list[+b.dataset.x]; if (s.count && !confirm(`בתחנה זו ${s.count} חתימות. להסיר בכל זאת? (החתימות לא יימחקו, אבל לא יוצגו בלוח)`)) return; list.splice(+b.dataset.x, 1); draw(); });
+    $('#add').onclick = () => { list.push({ id: '', name: '', region: list.length ? list[list.length - 1].region : '', expected: 0 }); draw(); const ins = $$('[data-k="name"]'); ins[ins.length - 1].focus(); };
     $('#save').onclick = async () => { try { await api('/api/admin/stations', { method: 'PUT', body: list }); await load(); toast('נשמר'); stationsView(); } catch (e) { toast(e.message, 1); } };
   };
   draw();
@@ -334,12 +383,11 @@ function stationsView() {
 async function usersView() {
   const users = await api('/api/admin/users');
   const regions = [...new Set(OV.stations.map(s => s.region))];
-  $('#view').innerHTML = `<div class="card"><h2>מנהלים</h2><p class="mut"><b>מנהל ראשי</b> — כל ההרשאות, כולל עריכת הטופס והשדות. <b>מנהל</b> — צפייה והורדה בלבד, אפשר להגביל למרחב אחד.</p>
-    <div class="scroll-x"><table class="t"><thead><tr><th>שם</th><th>שם משתמש</th><th>הרשאה</th><th>תחום</th><th></th></tr></thead><tbody>
-    ${users.map(u => `<tr><td>${esc(u.name)}</td><td dir="ltr" style="text-align:right">${esc(u.u)}</td><td><span class="pill ${u.role === 'main' ? 'g' : ''}">${u.role === 'main' ? 'מנהל ראשי' : 'מנהל'}</span></td><td>${u.scope === 'all' ? 'הכל' : esc(u.scope)}</td>
-      <td style="white-space:nowrap"><button class="btn sm light" data-e="${esc(u.u)}">עריכה</button> ${u.u !== ME.u ? `<button class="btn sm bad" data-d="${esc(u.u)}">מחיקה</button>` : ''}</td></tr>`).join('')}
-    </tbody></table></div></div>
-    <div class="card"><h2 id="uh">הוספת מנהל</h2>
+  $('#view').innerHTML = `<p class="mut" style="margin:0 4px 12px"><b>מנהל ראשי</b> — כל ההרשאות, כולל עריכת הטופס. <b>מנהל</b> — צפייה והורדה בלבד, ואפשר להגביל אותו למרחב אחד.</p>
+    <div class="slist">${users.map(u => `<div class="sub"><div class="sub-a"><div class="nm">${esc(u.name)}</div><span class="pill ${u.role === 'main' ? 'g' : ''}">${u.role === 'main' ? 'מנהל ראשי' : 'מנהל'}</span></div>
+      <div class="sub-b"><span dir="ltr">${esc(u.u)}</span> · ${u.scope === 'all' ? 'כל המחוז' : esc(u.scope)}</div>
+      <div class="sub-c"><span class="sp"></span><button class="ib" data-e="${esc(u.u)}">עריכה</button>${u.u !== ME.u ? `<button class="ib bad" data-d="${esc(u.u)}">${ic('trash', 16)}</button>` : ''}</div></div>`).join('')}</div>
+    <div class="card" style="margin-top:14px"><h2 id="uh">הוספת מנהל</h2>
       <div class="row" style="flex-wrap:wrap"><div style="min-width:180px"><label class="f">שם מלא</label><input class="inp" id="un"></div>
       <div style="min-width:180px"><label class="f">שם משתמש (באנגלית)</label><input class="inp" id="uu" dir="ltr"></div>
       <div style="min-width:180px"><label class="f">סיסמה <span id="pwh">(8 תווים לפחות)</span></label><input class="inp" id="up" dir="ltr" type="password" autocomplete="new-password"></div></div>

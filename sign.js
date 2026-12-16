@@ -23,7 +23,7 @@ async function boot() {
     LOCK = { type: 'region', region: preRegion };
     const inR = CFG.stations.filter(x => x.region === preRegion); if (inR.length === 1) station = inR[0].id;
   }
-  if (LOCK) $('#heroOrg').textContent = 'משטרת ישראל · ' + s.orgName + ' · ' + LOCK.region;
+  if (LOCK && LOCK.region !== s.orgName) $('#heroOrg').textContent = 'משטרת ישראל · ' + s.orgName + ' · ' + LOCK.region;
   for (const f of FORM.fields) if (f.type === 'date' && f.auto === 'today') values[f.id] = todayIL();
   render();
 }
