@@ -1,7 +1,6 @@
 // דף השוטר: 1. בחירת תחנה  2. פרטים  3. חתימה  4. שליחה — והטופס המקורי מתמלא בזמן אמת
 let CFG, FORM, station = null, values = {}, sigs = {};
 const params = new URLSearchParams(location.search);
-let LOCK = null; // { type: 'station' | 'region', region }
 
 const ICON_OK = '<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
 const CHECK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
@@ -18,12 +17,12 @@ async function boot() {
   if (!s.open) { $('#hero').classList.add('hidden'); $('#main').innerHTML = `<div class="card done-screen"><h2>קבלת הטפסים סגורה כרגע</h2><p class="mut">לפרטים יש לפנות למנהל.</p></div>`; return; }
   const pre = CFG.stations.find(x => x.id === params.get('s'));
   const preRegion = regions().find(r => regionSlug(r) === params.get('r'));
-  if (pre) { station = pre.id; LOCK = { type: 'station', region: pre.region }; }
+  if (pre) { station = pre.id; curRegion = pre.region; }
   else if (preRegion) {
-    LOCK = { type: 'region', region: preRegion };
+    curRegion = preRegion;
     const inR = CFG.stations.filter(x => x.region === preRegion); if (inR.length === 1) station = inR[0].id;
   }
-  if (LOCK && LOCK.region !== s.orgName) $('#heroOrg').textContent = 'משטרת ישראל · ' + s.orgName + ' · ' + LOCK.region;
+  setHeroRegion();
   for (const f of FORM.fields) if (f.type === 'date' && f.auto === 'today') values[f.id] = todayIL();
   render();
 }
@@ -45,21 +44,24 @@ function stepHead(n, title, sub, id) {
   return `<div class="step-h"><span class="step-n" id="sn-${id}">${n}</span><div><h2>${title}</h2>${sub ? `<div class="mut">${sub}</div>` : ''}</div></div>`;
 }
 
+let curRegion = '';
+function setHeroRegion() {
+  const s = CFG.settings;
+  $('#heroOrg').textContent = 'משטרת ישראל · ' + s.orgName + (curRegion && curRegion !== s.orgName ? ' · ' + curRegion : '');
+}
+// בחירת מרחב ותחנה. הקישור רק מסמן מראש; לחיצה נוספת על הבחירה מבטלת אותה
 function stationHtml() {
-  const st = CFG.stations.find(x => x.id === station);
-  if (LOCK && LOCK.type === 'station' && st) return `<span class="chip">${esc(st.name)} · ${esc(st.region)}</span>`;
-  if (LOCK && LOCK.type === 'region') {
-    return `<div class="opts">${CFG.stations.filter(x => x.region === LOCK.region).map(o => `<button class="opt ${o.id === station ? 'on' : ''}" data-st="${o.id}"><span class="dot">${CHECK}</span>${esc(o.name)}</button>`).join('')}</div>`;
-  }
-  const cur = st ? st.region : (stationHtml.region || '');
-  return `<div class="opts" style="margin-bottom:12px">${regions().map(r => `<button class="opt sm ${r === cur ? 'on' : ''}" data-rg="${esc(r)}"><span class="dot">${CHECK}</span>${esc(r)}</button>`).join('')}</div>
-    ${cur ? `<div class="mut" style="margin:4px 2px 8px">באיזו תחנה / יחידה אתה משרת?</div><div class="opts">${CFG.stations.filter(x => x.region === cur).map(o => `<button class="opt ${o.id === station ? 'on' : ''}" data-st="${o.id}"><span class="dot">${CHECK}</span>${esc(o.name)}</button>`).join('')}</div>` : ''}`;
+  const opt = (attr, id, name, on, sm) => `<button class="opt ${sm ? 'sm' : ''} ${on ? 'on' : ''}" ${attr}="${esc(id)}"><span class="dot">${CHECK}</span>${esc(name)}</button>`;
+  return `<div class="mut" style="margin:0 2px 8px">המרחב שלך</div>
+    <div class="opts" style="margin-bottom:14px">${regions().map(r => opt('data-rg', r, r, r === curRegion, true)).join('')}</div>
+    ${curRegion ? `<div class="mut" style="margin:0 2px 8px">באיזו תחנה / יחידה אתה משרת?</div>
+    <div class="opts">${CFG.stations.filter(x => x.region === curRegion).map(o => opt('data-st', o.id, o.name, o.id === station)).join('')}</div>` : ''}`;
 }
 
 function render() {
   const sf = sigFields();
   $('#main').innerHTML = `
-    <section class="card step" id="step-st">${stepHead(1, LOCK && LOCK.type === 'station' ? 'התחנה שלך' : 'באיזו תחנה אתה משרת?', LOCK && LOCK.type === 'region' ? esc(LOCK.region) + ' · בחר את התחנה שלך' : '', 'st')}<div id="stBox">${stationHtml()}</div></section>
+    <section class="card step" id="step-st">${stepHead(1, 'המרחב והתחנה שלך', 'אם נבחר משהו לא נכון — לחץ עליו שוב או בחר אחר', 'st')}<div id="stBox">${stationHtml()}</div></section>
 
     <section class="card step" id="step-det">${stepHead(2, 'הפרטים שלך', 'כל השדות חובה', 'det')}
       <div class="grid2">${inputFields().map(f => f.type === 'checkbox'
@@ -80,7 +82,6 @@ function render() {
     <div style="height:10px"></div>`;
 
   // בחירת מרחב / תחנה
-  $$('[data-rg]').forEach(b => b.onclick = () => { stationHtml.region = b.dataset.rg; station = null; $('#stBox').innerHTML = stationHtml(); bindStation(); update(); });
   bindStation();
 
   // שדות
@@ -102,7 +103,18 @@ function render() {
   new ResizeObserver(sizeFonts).observe($('#paper'));
 }
 
+function clearAutoUnit(prev) {
+  if (prev && values.unit === prev.name) { values.unit = ''; const i = $('#in-unit'); if (i) i.value = ''; }
+}
 function bindStation() {
+  $$('[data-rg]').forEach(b => b.onclick = () => {
+    const prev = CFG.stations.find(x => x.id === station);
+    curRegion = curRegion === b.dataset.rg ? '' : b.dataset.rg;
+    station = null; clearAutoUnit(prev);
+    const inR = CFG.stations.filter(x => x.region === curRegion);
+    if (inR.length === 1) { station = inR[0].id; if (!values.unit) { values.unit = inR[0].name; const i = $('#in-unit'); if (i) i.value = inR[0].name; } }
+    $('#stBox').innerHTML = stationHtml(); bindStation(); setHeroRegion(); paintFields(); update();
+  });
   $$('[data-st]').forEach(b => b.onclick = () => {
     const prev = CFG.stations.find(x => x.id === station);
     // לחיצה נוספת על התחנה שנבחרה מבטלת את הבחירה
