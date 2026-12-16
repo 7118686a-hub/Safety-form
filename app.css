@@ -1,0 +1,170 @@
+@import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap');
+:root{
+  --navy:#0b1f3a; --navy2:#13305a; --blue:#1f5ad6; --blue-l:#e8effd; --ink:#14213d; --mut:#6b7489;
+  --line:#e3e7ef; --bg:#f3f5f9; --ok:#14965a; --ok-l:#e5f6ee; --warn:#f3b400; --bad:#d23a3a; --r:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Heebo,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--blue)}
+.hidden{display:none!important}
+
+/* כותרת */
+.top{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:20;box-shadow:0 2px 12px rgba(0,0,0,.18)}
+.top .logo{width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,.12);display:grid;place-items:center;overflow:hidden;flex:none}
+.top .logo img{width:100%;height:100%;object-fit:contain}
+.top .logo svg{width:22px;height:22px}
+.top .t1{font-weight:800;font-size:17px;line-height:1.15}
+.top .t2{font-size:13px;opacity:.75}
+.top .sp{flex:1}
+
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.card+.card{margin-top:14px}
+h2{font-size:18px;margin:0 0 6px}
+.mut{color:var(--mut);font-size:14px}
+
+/* טפסים */
+label.f{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:12px 0 6px}
+.inp,select.inp{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:11px;background:#fff;font-size:16px;outline:none;transition:border-color .15s}
+.inp:focus{border-color:var(--blue)}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:11px;padding:13px 18px;font-weight:700;font-size:16px;cursor:pointer;background:var(--blue);color:#fff;transition:transform .05s,opacity .15s;text-decoration:none}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:var(--blue-l);color:var(--blue)}
+.btn.light{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.btn.ok{background:var(--ok)}
+.btn.bad{background:#fdecec;color:var(--bad)}
+.btn.sm{padding:8px 12px;font-size:14px;border-radius:9px}
+.btn.block{width:100%}
+
+/* בחירת תחנה */
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--blue-l);color:var(--blue);border-radius:999px;padding:7px 14px;font-weight:700;font-size:15px}
+
+/* התקדמות */
+.prog{display:flex;align-items:center;gap:10px;margin:4px 0 12px}
+.bar{flex:1;height:8px;border-radius:99px;background:#e6eaf2;overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),#4f86ff);width:0;transition:width .3s}
+.prog b{font-size:14px;white-space:nowrap}
+
+/* הטופס */
+.sheet-paper{background:#fff;border-radius:6px;box-shadow:0 6px 28px rgba(11,31,58,.14),0 1px 3px rgba(0,0,0,.08);overflow:hidden}
+.pg{position:relative;width:100%}
+.pg>img,.pg>canvas{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+.fld{position:absolute;border:2px dashed rgba(31,90,214,.55);background:rgba(31,90,214,.07);border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:flex-end;padding:0 .3em;overflow:hidden;color:#10204a;font-weight:500;white-space:nowrap;transition:background .15s;justify-content:flex-start}
+.fld:hover{background:rgba(31,90,214,.14)}
+.fld .ph{font-size:max(9px,.75em);color:var(--blue);opacity:.85;font-weight:600}
+.fld.req.empty{border-color:rgba(243,180,0,.95);background:rgba(255,206,46,.16);animation:pulse 2s infinite}
+.fld.done{border:2px solid transparent;background:rgba(20,150,90,.06)}
+.fld.done:hover{border-color:rgba(20,150,90,.4)}
+.fld.err{border-color:var(--bad)!important;background:rgba(210,58,58,.12)!important}
+.fld.sig{justify-content:center}
+.fld.sig img{max-width:100%;max-height:100%}
+.fld.cb{justify-content:center;font-weight:800}
+@keyframes pulse{50%{background:rgba(255,206,46,.32)}}
+
+/* פס תחתון */
+.dock{position:sticky;bottom:0;z-index:15;background:rgba(243,245,249,.92);backdrop-filter:blur(8px);padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.dock .in{max-width:860px;margin:0 auto;display:flex;gap:10px}
+.dock .btn{flex:1}
+
+/* חלון מילוי */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(9,18,36,.5);display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
+.modal .box{background:#fff;width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));animation:up .2s ease-out}
+@media(min-width:700px){.modal{align-items:center}.modal .box{border-radius:20px}}
+.modal h3{margin:0 0 4px;font-size:19px}
+.modal .acts{display:flex;gap:10px;margin-top:16px}
+.modal .acts .btn{flex:1}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+@keyframes fade{from{opacity:0}}
+
+/* לוח חתימה */
+.pad{position:relative;border:2px dashed #b9c4da;border-radius:14px;background:#fbfcff;touch-action:none;height:220px;margin-top:10px}
+.pad canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.pad .hint{position:absolute;inset:auto 0 12px;text-align:center;color:#a3adc2;font-size:14px;pointer-events:none}
+.pad .base{position:absolute;left:8%;right:8%;bottom:42px;border-top:1.5px solid #c9d2e3;pointer-events:none}
+
+/* הצלחה */
+.done-screen{text-align:center;padding:40px 18px}
+.done-screen .ic{width:84px;height:84px;border-radius:50%;background:var(--ok-l);color:var(--ok);display:grid;place-items:center;margin:0 auto 16px}
+.done-screen h2{font-size:24px}
+
+#toast{position:fixed;bottom:90px;left:50%;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:11px;font-size:15px;opacity:0;pointer-events:none;transition:.2s;z-index:99;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.bad{background:var(--bad)}
+.err-box{background:#fdecec;color:var(--bad);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
+
+/* ניהול */
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:4px;background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:14px;scrollbar-width:none}
+.tabs button{border:0;background:none;padding:9px 14px;border-radius:9px;font-weight:600;color:var(--mut);cursor:pointer;white-space:nowrap}
+.tabs button.on{background:var(--navy);color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.kpi .n{font-size:30px;font-weight:800;line-height:1.1}
+.kpi .l{font-size:13px;color:var(--mut)}
+.region{margin-bottom:14px}
+.region-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.region-h h3{margin:0;font-size:17px}
+.region-h .cnt{color:var(--mut);font-size:14px}
+.st{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.st:first-of-type{border-top:0}
+.st .nm{font-weight:700}
+.st .meta{font-size:13px;color:var(--mut)}
+.st .grow{flex:1;min-width:0}
+.st .mini{height:6px;border-radius:99px;background:#e6eaf2;margin-top:6px;overflow:hidden;max-width:260px}
+.st .mini i{display:block;height:100%;background:var(--ok)}
+.st .num{font-size:22px;font-weight:800;min-width:48px;text-align:center}
+.st .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th{text-align:right;color:var(--mut);font-weight:600;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.t td{padding:9px 8px;border-bottom:1px solid var(--line)}
+table.t tr:hover td{background:#fafbfd}
+.scroll-x{overflow-x:auto}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:var(--blue-l);color:var(--blue)}
+.pill.g{background:var(--ok-l);color:var(--ok)}
+.pill.y{background:#fff6d6;color:#8a6500}
+.overlay-busy{position:fixed;inset:0;background:rgba(9,18,36,.55);z-index:80;display:grid;place-items:center;color:#fff;font-weight:700;font-size:18px;text-align:center}
+.overlay-busy .bx{background:var(--navy);padding:24px 30px;border-radius:16px;min-width:260px}
+.overlay-busy .bar{margin-top:14px;background:rgba(255,255,255,.2)}
+
+/* עורך הטופס */
+.ed{display:grid;grid-template-columns:1fr 300px;gap:14px;align-items:start}
+@media(max-width:900px){.ed{grid-template-columns:1fr}}
+.ed .stage{position:relative}
+.ed .fld{cursor:move;border-style:solid;touch-action:none}
+.ed .fld.sel{border-color:var(--bad);background:rgba(210,58,58,.1);z-index:2}
+.ed .fld .rs{position:absolute;left:-1px;bottom:-1px;width:14px;height:14px;background:var(--bad);cursor:nesw-resize;border-radius:3px}
+.ed .fld .tag{font-size:11px;color:var(--blue);font-weight:700}
+.flist .it{display:flex;align-items:center;gap:8px;padding:8px;border-radius:9px;cursor:pointer;font-size:14px}
+.flist .it:hover{background:#f4f6fa}
+.flist .it.sel{background:var(--blue-l)}
+.sw{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:15px;cursor:pointer}
+.sw input{width:20px;height:20px;accent-color:var(--blue)}
+
+/* סמל מחוז ירושלים צף ברקע */
+.bg-logo{position:fixed;inset:0;z-index:0;pointer-events:none;background:url(/logo.png) center 58%/min(80vw,560px) no-repeat;opacity:.075;animation:floaty 9s ease-in-out infinite}
+@keyframes floaty{50%{transform:translateY(-14px)}}
+@media(prefers-reduced-motion:reduce){.bg-logo{animation:none}}
+body{background:radial-gradient(1200px 600px at 50% -10%,#e7edf8 0%,var(--bg) 60%) fixed}
+.wrap,.dock,.hero{position:relative;z-index:1}
+.top{z-index:20}
+.dock{position:sticky;z-index:15}
+
+/* פתיח */
+.hero{text-align:center;color:#fff;padding:34px 20px 40px;background:linear-gradient(160deg,#0b1f3a 0%,#163a6b 70%,#1d4a85 100%);overflow:hidden;border-radius:0 0 28px 28px;box-shadow:0 10px 30px rgba(11,31,58,.25)}
+.hero::after{content:"";position:absolute;inset:0;background:radial-gradient(420px 220px at 50% 30%,rgba(216,178,106,.22),transparent 70%);pointer-events:none}
+.hero>*{position:relative;z-index:1}
+.hero-logo{width:132px;height:auto;filter:drop-shadow(0 10px 24px rgba(0,0,0,.35));animation:floaty 6s ease-in-out infinite}
+.hero-org{margin-top:14px;font-size:14px;letter-spacing:.5px;color:#d8b26a;font-weight:700}
+.hero h1{margin:6px 0 4px;font-size:32px;font-weight:800}
+.hero-sub{font-size:17px;opacity:.9}
+.hero-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:18px 0 20px}
+.hero-meta span{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);padding:6px 12px;border-radius:99px;font-size:13px}
+.hero-btn{background:#d8b26a;color:#0b1f3a;padding:14px 34px;font-size:17px;box-shadow:0 6px 18px rgba(216,178,106,.35)}
+.top .logo{background:rgba(255,255,255,.95);padding:3px}
+/* הסמל נראה דרך הכרטיסים (לא דרך הטופס עצמו) */
+.bg-logo{opacity:.11;background-size:min(92vw,820px)}
+#main>.card,.wrap>.card{background:rgba(255,255,255,.82);backdrop-filter:blur(2px)}
+.dock{background:rgba(243,245,249,.78)}
+@media(min-width:900px){#paper{max-width:680px;margin:0 auto}}
